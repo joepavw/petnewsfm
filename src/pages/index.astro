@@ -1,0 +1,119 @@
+---
+import { shows, episodes, articles, editorialEmail } from '../content';
+import '../site.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const featured = episodes[0];
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="PetNewsFM bündelt Podcasts und redaktionelle Beiträge zu Tierernährung, Gesundheit und Heimtierbranche." />
+    <meta name="theme-color" content="#181b17" />
+    <title>PetNewsFM – Tierisch gut informiert.</title>
+  </head>
+  <body>
+    <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+    <header class="top">
+      <div class="shell top-inner">
+        <a class="brand" href={`${base}/`} aria-label="PetNewsFM Startseite">
+          <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>PetNews<span class="accent">FM</span></span>
+        </a>
+        <nav aria-label="Hauptnavigation">
+          <a href="#podcasts">Podcasts</a>
+          <a href="#folgen">Episoden</a>
+          <a href="#redaktion">Redaktion</a>
+        </nav>
+        <a class="header-link" href={`mailto:${editorialEmail}`}>Kontakt <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main id="inhalt">
+      <section class="hero">
+        <div class="shell hero-grid">
+          <div class="hero-copy">
+            <h1>Tierisch gut<br /><em>informiert.</em></h1>
+            <p>Podcasts und Recherchen über Tierernährung, Gesundheit und die Branche hinter dem Futternapf.</p>
+            <a class="button primary" href="#podcasts"><span aria-hidden="true">▶</span> Podcasts entdecken</a>
+          </div>
+          <div class="hero-media">
+            <img src={`${base}/images/hero.webp`} alt="Golden Retriever neben einem Mikrofon in einem Tonstudio" fetchpriority="high" width="1120" height="840" />
+            <a href={featured.url} class="featured">
+              <span class="play" aria-hidden="true">▶</span>
+              <span><small>{featured.show} · Folge {featured.number}</small><strong>{featured.title}</strong></span>
+              <span class="feature-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="shows section shell" id="podcasts" aria-labelledby="shows-title">
+        <div class="section-head">
+          <h2 id="shows-title">Die Podcasts</h2>
+          <a class="text-link" href="#folgen">Episoden entdecken <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="shows-grid">
+          {shows.map((show) => (
+            <article class="show">
+              <div class={`show-cover ${show.id}`}>
+                <img src={`${base}/images/${show.cover}`} alt="" loading="lazy" width="300" height="300" />
+              </div>
+              <div class="show-content">
+                <p class="kicker">{show.label}</p>
+                <h3>{show.name}</h3>
+                <p>{show.description}</p>
+                <a class="text-link" href={show.url} aria-label={`Alle Folgen von ${show.name}`}>Alle Folgen <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="episodes section" id="folgen" aria-labelledby="episodes-title">
+        <div class="shell">
+          <div class="section-head"><h2 id="episodes-title">Ausgewählte Episoden</h2></div>
+          <div class="episode-list">
+            {episodes.map((episode) => (
+              <article class="episode">
+                <a class="episode-link" href={episode.url} aria-label={`Folge hören: ${episode.title}`}>
+                  <span class="play" aria-hidden="true">▶</span>
+                  <span class="episode-copy">
+                    <span class="kicker">{episode.show} · Folge {episode.number}</span>
+                    <span class="episode-title">{episode.title}</span>
+                    <span class="episode-description">{episode.description}</span>
+                  </span>
+                  <span class="episode-arrow" aria-hidden="true">↗</span>
+                </a>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="section shell" id="redaktion" aria-labelledby="editorial-title">
+        <div class="section-head"><h2 id="editorial-title">Aus der Redaktion</h2></div>
+        <div class="editorial-grid">
+          {articles.map((article) => (
+            <article class="editorial-card">
+              <p class="kicker">{article.category}</p>
+              <h3><a href={`${base}/redaktion/${article.slug}/`}>{article.title}</a></h3>
+              <p>{article.summary}</p>
+              <a class="text-link" href={`${base}/redaktion/${article.slug}/`} aria-label={`Beitrag lesen: ${article.title}`}>Beitrag lesen <span aria-hidden="true">→</span></a>
+            </article>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell footer-inner">
+        <a class="brand" href={`${base}/`}><span>PetNews<span class="accent">FM</span></span></a>
+        <p>Podcast-Redaktion von Joe Rahn</p>
+        <a href={`mailto:${editorialEmail}`}>Themenvorschlag senden <span aria-hidden="true">↗</span></a>
+      </div>
+    </footer>
+  </body>
+</html>

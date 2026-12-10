@@ -1,0 +1,41 @@
+---
+import { articles } from '../../content';
+import '../../site.css';
+
+export function getStaticPaths() {
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: { article },
+  }));
+}
+
+const { article } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={article.summary} />
+    <meta name="theme-color" content="#181b17" />
+    <title>{article.title} | PetNewsFM</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell top-inner">
+        <a class="brand" href={`${base}/`}>PetNews<span class="accent">FM</span></a>
+        <a class="header-link" href={`${base}/#redaktion`}>Zur Redaktion <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main class="article-shell">
+      <article>
+        <p class="kicker">{article.category}</p>
+        <h1>{article.title}</h1>
+        <p class="article-intro">{article.summary}</p>
+        {article.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+        <a class="button primary" href={article.url}>{article.related} <span aria-hidden="true">↗</span></a>
+      </article>
+    </main>
+  </body>
+</html>
