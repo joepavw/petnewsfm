@@ -1,5 +1,5 @@
 ---
-import { articles } from '../../content';
+import { articles, episodes } from '../../content';
 import '../../site.css';
 
 export function getStaticPaths() {
@@ -10,6 +10,20 @@ export function getStaticPaths() {
 }
 
 const { article } = Astro.props;
+const episode = episodes.find(e => e.id && e.id === article.episodeId);
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const seoTitle = article.seoTitle || article.title;
+const description = article.metaDescription || article.summary;
+const v = article.video;
+const graph = article.datePublished && canonical ? [
+  { '@type': 'BlogPosting', '@id': canonical+'#article', headline: article.title, description, mainEntityOfPage: canonical,
+    datePublished: article.datePublished, dateModified: article.dateModified, inLanguage: 'de-DE', author: {'@type':'Organization', name:article.author || 'PetNewsFM'},
+    publisher: {'@type':'Organization',name:'PetNewsFM'}, keywords: article.tags, image: article.image, citation: article.sources?.map(s => s.url),
+    ...(episode ? { isBasedOn: {'@id': canonical+'#episode'} } : {}), ...(v ? { video:{'@id': canonical+'#video'} } : {}) },
+  ...(episode ? [{ '@type':'PodcastEpisode', '@id':canonical+'#episode', name:episode.title, url:episode.url, datePublished:episode.publishedAt, episodeNumber:episode.number, partOfSeries:{'@type':'PodcastSeries',name:episode.show} }] : []),
+  ...(v ? [{ '@type':'VideoObject', '@id':canonical+'#video', name:v.title, description:v.description, thumbnailUrl:v.thumbnailUrl, uploadDate:v.uploadDate, duration:v.duration, contentUrl:v.contentUrl, embedUrl:v.embedUrl }] : [])
+] : undefined;
+const schema = graph ? JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c') : undefined;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <!doctype html>
@@ -17,9 +31,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={article.summary} />
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={seoTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {article.image && <meta property="og:image" content={article.image} />}
+    <meta name="twitter:card" content={article.image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={seoTitle} />
+    <meta name="twitter:description" content={description} />
+    {article.image && <meta name="twitter:image" content={article.image} />}
+    {schema && <script type="application/ld+json" set:html={schema} />}
     <meta name="theme-color" content="#181b17" />
-    <title>{article.title} | PetNewsFM</title>
+    <title>{seoTitle} | PetNewsFM</title>
   </head>
   <body>
     <header class="top">
@@ -33,9 +58,31 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <p class="kicker">{article.category}</p>
         <h1>{article.title}</h1>
         <p class="article-intro">{article.summary}</p>
+        {article.author && <p><small>{article.author}{article.datePublished && <> · <time datetime={article.datePublished}>{new Intl.DateTimeFormat('de-DE',{dateStyle:'long',timeZone:'Europe/Berlin'}).format(new Date(article.datePublished))}</time></>}</small></p>}
+        {article.image && <img src={article.image} alt={article.imageAlt || ''} style="width:100%;height:auto;border-radius:12px" />}
         {article.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+        {v && <section aria-label="Erklärvideo">
+          <h2>{v.title}</h2>
+          {v.contentUrl ? <video src={v.contentUrl} poster={v.thumbnailUrl} controls preload="metadata" playsinline style="width:100%;aspect-ratio:16/9" /> :
+            <div class="video-consent"><p><small>Beim Aktivieren des Players wird eine Verbindung zu YouTube hergestellt.</small></p><button class="button primary" type="button" data-video-url={v.embedUrl} data-video-title={v.title}>Erklärvideo laden</button></div>}
+          <p>{v.description}</p>
+        </section>}
+        {article.sections?.map(section => <section><h2>{section.heading}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>)}
+        {article.factcheck && <section><h2>Faktencheck</h2><p>{article.factcheck.summary}</p><small>Geprüft am <time datetime={article.factcheck.checkedAt}>{new Intl.DateTimeFormat('de-DE',{dateStyle:'long',timeZone:'Europe/Berlin'}).format(new Date(article.factcheck.checkedAt))}</time></small></section>}
+        {article.sources && <section><h2>Quellen</h2><ol>{article.sources.map(s => <li><a href={s.url} rel="noopener noreferrer">{s.title}</a>{s.date && <> · {s.date}</>}{s.doi && <> · DOI: {s.doi}</>}{s.evidence && <> · Evidenz: {s.evidence}</>}{s.note && <p>{s.note}</p>}</li>)}</ol></section>}
         <a class="button primary" href={article.url}>{article.related} <span aria-hidden="true">↗</span></a>
       </article>
     </main>
+  <script>
+      document.querySelectorAll<HTMLButtonElement>('[data-video-url]').forEach(button => button.addEventListener('click', () => {
+        const iframe = document.createElement('iframe');
+        iframe.src = button.dataset.videoUrl!;
+        iframe.title = button.dataset.videoTitle || 'Erklärvideo';
+        iframe.style.cssText = 'width:100%;aspect-ratio:16/9;border:0';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        button.parentElement?.replaceWith(iframe);
+      }));
+    </script>
   </body>
 </html>

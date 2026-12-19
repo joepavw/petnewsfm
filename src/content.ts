@@ -1,3 +1,5 @@
+import { validateRecord, type PodcastRecord, type Episode, type Article } from './podcast-record';
+
 export const editorialEmail = 'podcast@napfgespraeche.de';
 
 export const shows = [
@@ -27,7 +29,7 @@ export const shows = [
   },
 ];
 
-export const episodes = [
+const legacyEpisodes: Episode[] = [
   {
     number: '109',
     show: 'Napfgespräche',
@@ -51,7 +53,7 @@ export const episodes = [
   },
 ];
 
-export const articles = [
+const legacyArticles: Article[] = [
   {
     slug: 'futterdeklaration-lesen',
     category: 'Futter verstehen',
@@ -79,3 +81,16 @@ export const articles = [
     url: 'https://napfgespraeche.podigee.io/102-102-darmgesundheit-bei-hund-katze-mikrobiom-barf-mythen-probiotika',
   },
 ];
+
+const rawRecords = import.meta.glob<PodcastRecord>('./podcast-data/*.json', { eager: true, import: 'default' });
+const records = Object.entries(rawRecords).map(([path, value]) => validateRecord(value, path));
+const unique = (values: string[], label: string) => {
+  if (new Set(values).size !== values.length) throw new Error('Duplicate '+label);
+};
+unique(records.map(r => r.episode.id!), 'episode ID');
+unique(records.flatMap(r => r.article ? [r.article.slug] : []), 'article slug');
+const automatedEpisodes = records.map(r => r.episode).sort((a,b) => Date.parse(b.publishedAt!) - Date.parse(a.publishedAt!));
+export const episodes: Episode[] = [...automatedEpisodes, ...legacyEpisodes.filter(e => !automatedEpisodes.some(a => a.url === e.url || (a.show === e.show && a.number === e.number)))];
+const automatedArticles = records.flatMap(r => r.article ? [r.article] : []).sort((a,b) => Date.parse(b.datePublished!) - Date.parse(a.datePublished!));
+unique([...automatedArticles.map(a => a.slug), ...legacyArticles.map(a => a.slug)], 'article slug (including legacy)');
+export const articles: Article[] = [...automatedArticles, ...legacyArticles];

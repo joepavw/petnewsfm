@@ -74,7 +74,7 @@ const featured = episodes[0];
 
       <section class="episodes section" id="folgen" aria-labelledby="episodes-title">
         <div class="shell">
-          <div class="section-head"><h2 id="episodes-title">Ausgewählte Episoden</h2></div>
+          <div class="section-head"><h2 id="episodes-title">Aktuelle Episoden</h2></div>
           <div class="episode-list">
             {episodes.map((episode) => (
               <article class="episode">
@@ -87,6 +87,7 @@ const featured = episodes[0];
                   </span>
                   <span class="episode-arrow" aria-hidden="true">↗</span>
                 </a>
+                {episode.articleSlug && <a class="text-link" href={`${base}/redaktion/${episode.articleSlug}/`} style="margin-left:1rem">Zum faktengeprüften Beitrag →</a>}
               </article>
             ))}
           </div>
